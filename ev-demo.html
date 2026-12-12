@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart EV Charger Demo</title>
+  <style>
+    :root {
+  --bg: #0f1213;
+  --panel: #161a1c;
+  --line: #2a2f31;
+  --text: #e9ecea;
+  --muted: #9aa29e;
+  --green: #8ee08a;
+  --amber: #f2b84b;
+    }
+    .card, .card * { box-sizing: border-box; }
+    
+    .card {
+        max-width: 880px;
+        margin: 0 auto;
+        background: var(--bg);
+        color: var(--text);
+        border: 6px solid #3b3f42;
+        border-radius: 22px;
+        overflow: hidden;
+    }
+    .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--line);
+    }
+    .title { display: flex; gap: 12px; align-items: center; }
+    .icon {
+        width: 34px; height: 34px;
+        border: 1px solid var(--line); border-radius: 8px;
+        display: grid; place-items: center; color: var(--green);
+    }
+    h1 { font-size: 17px; margin: 0; }
+    .card-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .badge {
+        font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+        padding: 6px 12px; border-radius: 999px;
+        background: #f6c46a; color: #3a2600;
+    }
+    .badge.ok { background: var(--green); color: #0f2a10; }
+
+    .card-body { display: block; }
+    .grid-strip {
+        display: grid; grid-template-columns: 110px 1fr;
+        margin: 10px 16px 0; padding: 10px 12px;
+        border: 1px solid var(--line); border-radius: 8px;
+    }
+    .gnow { border-right: 1px solid var(--line); padding-right: 10px; }
+    .gtoday { padding-left: 14px; }
+    .label {
+        font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+        color: var(--muted); font-weight: 700;
+    }
+    .big { font-size: 36px; font-weight: 800; color: var(--green); line-height: 1; margin-top: 6px; }
+    .sub { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .hero { text-align: center; padding: 8px 16px 0; }
+    .hero img { max-width: 100%; max-height: 240px; height: auto; }
+    .main { padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    .legend { font-size: 11px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+    .legend i {
+        width: 48px; height: 4px; border-radius: 2px;
+        background: linear-gradient(90deg, #d9604a, var(--amber), var(--green));
+    }
+    .bar {
+        position: relative;
+        display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px;
+        margin-top: 26px;
+    }
+    .bar span { height: 14px; border-radius: 2px; }
+    .marker {
+        position: absolute; bottom: 20px; transform: translateX(-50%);
+        font-size: 10px; font-weight: 700; color: #fff; white-space: nowrap;
+    }
+    .marker.rec {
+        background: var(--green); color: #0f2a10;
+        border-radius: 3px; padding: 1px 6px;
+        font-family: ui-monospace, Menlo, monospace;
+    }
+    .now-line {
+        position: absolute; top: -3px; bottom: -3px; width: 2px;
+        background: #fff; border-radius: 1px; transform: translateX(-50%);
+    }
+    .knob {
+        position: absolute; top: -4px; width: 10px; height: 22px;
+        border: 2px solid #fff; border-radius: 5px; background: var(--bg);
+        transform: translateX(-50%);
+    }
+    .bar span.now-line { height: auto; }
+    .bar span.knob { height: 22px; }    .legend svg { width: 13px; height: 13px; fill: none; stroke-width: 1.6; }
+    .legend i { width: 110px; height: 3px; }
+    .axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 6px; }
+    .options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .option {
+        position: relative;
+        display: flex; align-items: center; gap: 10px;
+        padding: 12px 14px;
+        background: transparent; color: var(--text);
+        border: 1px solid var(--line); border-radius: 10px;
+        font: inherit; text-align: left; cursor: pointer;
+    }
+    .option:hover { border-color: #4a5154; }
+    .option.selected { border-color: var(--green); background: rgba(142, 224, 138, .07); }
+    .option b { display: block; font-size: 14px; }
+    .option small { color: var(--muted); font-size: 12px; }
+    
+
+    .rec { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--panel); }
+    .rec h2 { margin: 0 0 8px; font-size: 14px; }
+    .rec p { margin: 0; font-size: 13px; line-height: 1.5; color: #cfd5d2; }
+    .rec p.muted { color: var(--muted); margin-top: 10px; }
+    .why-toggle {
+        margin-top: 10px; padding: 0;
+        background: none; border: 0; cursor: pointer;
+        color: var(--green); font: inherit; font-size: 12.5px; font-weight: 600;
+    }
+    .why-panel {
+        margin-top: 8px; padding: 10px 12px;
+        border-left: 3px solid var(--green); background: #1a221b;
+        font-size: 12.5px; line-height: 1.5; color: #dfe4e1;
+    }
+
+    .actions { display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; }
+    .btn {
+        padding: 12px; border-radius: 8px; border: 1px solid var(--line);
+        font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: var(--green); color: #0f2a10; border-color: var(--green); }
+    .btn.secondary { background: transparent; color: var(--text); }
+
+    /* after a decision, grey out the controls */
+    .card.done .options, .card.done .actions { opacity: .45; pointer-events: none; }
+
+    .log {
+        max-width: 880px; margin: 18px auto 0; padding: 14px 16px;
+        background: #fff; border: 1px solid #e2e3df; border-radius: 12px;
+    }
+    .log h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #5a605d; }
+    .log pre { margin: 0; font-size: 12px; white-space: pre-wrap; }
+
+    .icon-img { width: 30px; height: 30px; display: block; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .option { min-height: 86px; }
+    .option small { display: flex; align-items: center; color: #d6dbd8; font-family: ui-monospace, Menlo, monospace; }
+    .leaf { width: 14px; height: 14px; fill: none; stroke: var(--green); stroke-width: 1.6; vertical-align: -2px; margin-right: 4px; }
+    .btn { min-height: 58px; font-size: 15px; }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="card">
+    <header class="card-head">
+      <div class="title">
+        <img class="icon-img" src="ev-icon.png" alt="">
+        <h1>Charger Ready</h1>
+      </div>
+      <span class="badge" id="badge">&#9679; Awaiting your choice</span>
+    </header>
+    <div class="card-body">
+
+      <!-- Grid strip across the top -->
+      <section class="grid-strip">
+        <div class="gnow">
+          <div class="label">Grid now</div>
+          <div class="big">42%</div>
+          <div class="sub">renewable</div>
+        </div>
+        <div class="gtoday">
+          <div class="row">
+            <span class="label">Grid today</span>
+            <span class="legend">
+              <svg viewBox="0 0 24 24" stroke="#d9604a"><path d="M3 20 L3 11 L8 14 L8 11 L13 14 L13 6 L17 6 L17 20 Z"/></svg>
+              <i></i>
+              <svg viewBox="0 0 24 24" stroke="#8ee08a"><path d="M4 20 Q4 6 20 4 Q19 18 6 19"/><path d="M4 20 L13 11"/></svg>
+            </span>
+          </div>
+          <div class="bar" id="bar"></div>
+          <div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+        </div>
+      </section>
+
+      <!-- Car picture -->
+      <div class="hero">
+        <img src="ev-car.png" alt="Electric car">
+      </div>
+
+      <main class="main">
+        <div class="options">
+          <button class="option" data-time="6:00 AM">
+            <span>&#9655;</span>
+            <span><b>Run now</b><small><span class="dot" style="background:#f2b84b"></span>6:00 AM</small></span>
+          </button>
+          <button class="option" data-time="7:00 AM">
+            <span>&#9719;</span>
+            <span><b>In 1 hour</b><small><span class="dot" style="background:#e3cf62"></span>7:00 AM</small></span>
+          </button>
+          <button class="option selected" data-time="8:00 AM">
+            <span>&#10003;</span>
+            <span><b>In 2 hours</b><small><span class="dot" style="background:#8ee08a"></span>8:00 AM</small></span>
+          </button>
+        </div>
+
+        <section class="rec">
+          <h2>Recommended Start Time: After 8:00 AM</h2>
+          <p><svg class="leaf" viewBox="0 0 24 24"><path d="M4 20 Q4 6 20 4 Q19 18 6 19"/><path d="M4 20 L13 11"/></svg>Charging your car after 8:00 AM is expected to reduce the carbon emissions associated with this charge.</p>
+          <p class="muted">No schedule has been changed. You decide whether to use the recommended start time.</p>
+          <button class="why-toggle" id="whyToggle" aria-expanded="false">Why this recommendation? &#9662;</button>
+          <div class="why-panel" id="whyPanel" hidden>
+            The system used today's electricity forecast and identified after 8:00 AM as a lower-carbon period because more solar-generated electricity is expected to be available.
+          </div>
+        </section>
+
+        <div class="actions">
+          <button class="btn primary" id="primaryBtn">Accept 8:00 AM</button>
+          <button class="btn secondary" id="runNowBtn">&#9655; Run now</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="log">
+    <h3>Recorded data</h3>
+    <pre id="log"></pre>
+  </div>
+
+  <script>
+    // one colour per hour, midnight to 11 PM
+    const hourColours = [
+        '#c4553f','#c75b3f','#c9633f','#cf6d40','#d27a42','#d98a44', // 12 AM - 5 AM
+        '#e09a47','#e3b14d','#cfd36a','#a9d873','#8ee08a','#8ee08a', // 6 AM - 11 AM
+        '#8ee08a','#9edc7f','#a9d873','#c6d36a','#e0b54f','#dc9547', // 12 PM - 5 PM
+        '#d47843','#cf6d40','#c9633f','#c75b3f','#c4553f','#c4553f'  // 6 PM - 11 PM
+    ];
+    const bar = document.getElementById('bar');
+    hourColours.forEach(function (colour) {
+    const cell = document.createElement('span');
+    cell.style.background = colour;
+    bar.appendChild(cell);
+    });
+
+    // labels above the bar: "Now" and the recommended time
+    function addMarker(text, hour, extraClass) {
+        const m = document.createElement('span');
+        m.className = 'marker ' + extraClass;
+        m.textContent = text;
+        m.style.left = ((hour + 0.5) / 24 * 100) + '%';
+        bar.appendChild(m);
+    }
+    addMarker('Now', 6, '');
+    addMarker('8:00 AM', 8, 'rec');
+    addMarker('', 6, 'now-line');
+    addMarker('', 8, 'knob');
+
+    const startTime = Date.now();
+    const events = [];
+    function record(type, detail) {
+      events.push({ ms: Date.now() - startTime, type: type, detail: detail || '' });
+      document.getElementById('log').textContent =
+        events.map(function (e) { return JSON.stringify(e); }).join('\n');
+    }
+
+    let selectedTime = '8:00 AM';
+    let decided = false;
+    const primaryBtn = document.getElementById('primaryBtn');
+
+    document.querySelectorAll('.option').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        if (decided) return;
+        document.querySelectorAll('.option').forEach(function (b) { b.classList.remove('selected'); });
+        btn.classList.add('selected');
+        selectedTime = btn.dataset.time;
+        primaryBtn.textContent = selectedTime === '6:00 AM' ? 'Run now'
+        : (selectedTime === '8:00 AM' ? 'Accept ' : 'Schedule ') + selectedTime;
+        record('select_option', selectedTime);
+        });
+    });
+
+    const whyToggle = document.getElementById('whyToggle');
+    const whyPanel = document.getElementById('whyPanel');
+    whyToggle.addEventListener('click', function () {
+        const opening = whyPanel.hidden;
+        whyPanel.hidden = !opening;
+        whyToggle.setAttribute('aria-expanded', opening);
+        whyToggle.innerHTML = 'Why this recommendation? ' + (opening ? '&#9652;' : '&#9662;');
+    record(opening ? 'why_open' : 'why_close');
+    });
+
+    function decide(time) {
+        if (decided) return;
+        decided = true;
+        document.getElementById('card').classList.add('done');
+        const badge = document.getElementById('badge');
+        badge.classList.add('ok');
+        badge.textContent = time === '6:00 AM' ? '▶ Running now' : '✓ Scheduled for ' + time;
+        record('decision', time);
+    }
+    
+    primaryBtn.addEventListener('click', function () { decide(selectedTime); });
+    document.getElementById('runNowBtn').addEventListener('click', function () { decide('6:00 AM'); });
+
+    record('screen_shown');
+
+  </script>
+</body>
+</html>
